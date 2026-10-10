@@ -4,6 +4,29 @@ A menu bar app for controlling Philips Hue **Bluetooth** lights from your Mac, w
 
 Built on [HueBLE](https://github.com/flip-dots/HueBLE).
 
+<table>
+  <tr>
+    <th>All lights on one pad</th>
+    <th>A card per light</th>
+  </tr>
+  <tr>
+    <td valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/all-lights-dark.png">
+        <img src="docs/images/all-lights-light.png" width="320" alt="The All Lights pad: three lights in one group share a single orb, which sets them all together">
+      </picture>
+    </td>
+    <td valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/cards-dark.png">
+        <img src="docs/images/cards-light.png" width="320" alt="The panel with a card per light: each light's pad sets brightness (up and down) and white tone or colour (sideways); one card is open, showing colours, effects, icon, rename and remove">
+      </picture>
+    </td>
+  </tr>
+</table>
+
+The screenshots follow your appearance (light or dark). They're rendered with `tools/snapshot_panel.py`.
+
 ## Quick start
 
 You need a Mac with Bluetooth, Philips Hue lights that support Bluetooth, and [uv](https://docs.astral.sh/uv/) (`brew install uv`).

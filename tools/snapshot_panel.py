@@ -28,12 +28,12 @@ def spin(t):
     NSRunLoop.currentRunLoop().runUntilDate_(NSDate.dateWithTimeIntervalSinceNow_(t))
 
 NSApplication.sharedApplication()
-state = {
+state = {  # sample lights with generic names (the README screenshots are made from these)
   "lights": [
-    {"alias": "Hue Tube", "icon": "bar", "status": "connected", "ready": True, "on": True, "bri": 100, "kelvin": 2750, "mode": "ct", "xy": None, "effect": "none", "range": [2000, 6500], "supports": {"ct": True, "xy": True, "fx": True}},
-    {"alias": "Hue Pixar O", "icon": "desk", "status": "connected", "ready": True, "on": True, "bri": 31, "kelvin": None, "mode": "xy", "xy": [0.18, 0.12], "effect": "candle", "range": [2200, 6500], "supports": {"ct": True, "xy": True, "fx": True}},
-    {"alias": "Hue Pixar U", "icon": "desk", "status": "connected", "ready": True, "on": False, "bri": 70, "kelvin": 2200, "mode": "ct", "xy": None, "effect": "none", "range": [2200, 6500], "supports": {"ct": True, "xy": True, "fx": True}},
-    {"alias": "Bedroom", "icon": "table", "status": "not paired", "ready": False},
+    {"alias": "Light Bar", "icon": "bar", "status": "connected", "ready": True, "on": True, "bri": 100, "kelvin": 2750, "mode": "ct", "xy": None, "effect": "none", "range": [2000, 6500], "supports": {"ct": True, "xy": True, "fx": True}},
+    {"alias": "Desk Lamp", "icon": "desk", "status": "connected", "ready": True, "on": True, "bri": 31, "kelvin": None, "mode": "xy", "xy": [0.18, 0.12], "effect": "candle", "range": [2200, 6500], "supports": {"ct": True, "xy": True, "fx": True}},
+    {"alias": "Reading Lamp", "icon": "desk", "status": "connected", "ready": True, "on": False, "bri": 70, "kelvin": 2200, "mode": "ct", "xy": None, "effect": "none", "range": [2200, 6500], "supports": {"ct": True, "xy": True, "fx": True}},
+    {"alias": "Bedside Lamp", "icon": "table", "status": "not paired", "ready": False},
   ],
   "scan": {"scanning": False, "results": [], "done": True},
   "message": "",
