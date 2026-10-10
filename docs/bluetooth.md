@@ -59,7 +59,7 @@ What didn't work, tried on a real bulb: steps with the bulb's own fade (a plain 
 
 `hue.set_effect` sends effect commands. The command carries the light's colour or temperature, and HueBLE's helpers always need one.
 
-- A **white-only bulb** with effects (for example a "W reading" bulb) has neither colour nor temperature; reading its temperature fails. It gets a hand-built command of tag-length-value items: `0101` on, `0201` brightness, `0601` effect (0 = none), `0801` speed.
+- A **white-only bulb** with effects has neither colour nor temperature; reading its temperature fails. It gets a hand-built command of tag-length-value items: `0101` on, `0201` brightness, `0601` effect (0 = none), `0801` speed.
 - A **colour bulb showing white** reads xy (1, 1), which must never be sent back as a colour. White goes out as a temperature, and a colour effect started from white uses `kelvin_to_xy`.
 - Only Candle and Fireplace are offered on lights without colour (`hue.effects_for`, sent per light as `effects`).
 
