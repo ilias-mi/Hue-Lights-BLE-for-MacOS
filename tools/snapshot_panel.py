@@ -1,8 +1,9 @@
-"""Render panel.html offscreen to PNGs (light + dark) without touching any lights.
+"""Render the panel offscreen to PNGs (light + dark) without touching any lights.
 
 Usage: uv run python tools/snapshot_panel.py OUT_DIR [STATE_JSON]
 Uses built-in mock state unless STATE_JSON is given. Animations are disabled because an
-offscreen WKWebView doesn't advance them. Prints any messages the page posted (JS errors included).
+offscreen WKWebView doesn't advance them (except the scroll-driven edge fades of .hscroll rows, which
+follow the scroll position, not time). Prints any messages the page posted (JS errors included).
 """
 import json, sys, objc
 from pathlib import Path
@@ -10,7 +11,11 @@ from AppKit import NSApplication, NSAppearance, NSBitmapImageRep, NSPNGFileType
 from Foundation import NSObject, NSURL, NSMakeRect, NSDate, NSRunLoop
 from WebKit import WKWebView, WKWebViewConfiguration
 
-html = Path(__file__).resolve().parent.parent / "panel.html"
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import menubar  # noqa: E402  (for panel_html: the page exactly as the app loads it)
+
+html = Path(menubar.__file__).resolve().parent / "panel.html"
+page = menubar.panel_html(html)
 out = Path(sys.argv[1])
 out.mkdir(parents=True, exist_ok=True)
 msgs = []
@@ -45,11 +50,11 @@ for dark in (False, True):
     cfg.userContentController().addScriptMessageHandler_name_(h, "hue")
     wv = WKWebView.alloc().initWithFrame_configuration_(NSMakeRect(0, 0, 340, 1000), cfg)
     wv.setAppearance_(NSAppearance.appearanceNamed_("NSAppearanceNameDarkAqua" if dark else "NSAppearanceNameAqua"))
-    wv.loadFileURL_allowingReadAccessToURL_(NSURL.fileURLWithPath_(str(html)), NSURL.fileURLWithPath_(str(html.parent)))
+    wv.loadHTMLString_baseURL_(page, NSURL.fileURLWithPath_(str(html)))  # as the app loads it
     spin(1.5)
     bg = "#2a2a2c" if dark else "#e8e8ea"
     js = ("window.onerror=(m,s,l)=>webkit.messageHandlers.hue.postMessage(JSON.stringify({action:'jserror',m,l}));"
-          f"document.body.style.background='{bg}';document.head.insertAdjacentHTML('beforeend','<style>*,*::before,*::after{{animation:none!important;transition:none!important}}</style>');window.render({json.dumps(state)});"
+          f"document.body.style.background='{bg}';document.head.insertAdjacentHTML('beforeend','<style>*:not(.hscroll),*::before,*::after{{animation:none!important}}*,*::before,*::after{{transition:none!important}}</style>');window.render({json.dumps(state)});"
           "document.querySelectorAll('.card.light')[1].querySelector('.chev').click();"
           "")
     wv.evaluateJavaScript_completionHandler_(js, lambda r, e: e and msgs.append({"action": "evalerror", "e": str(e)}))
