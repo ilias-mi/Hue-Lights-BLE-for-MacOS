@@ -1,0 +1,671 @@
+:root {
+  color-scheme: light dark;
+  --fg: #1d1d1f;
+  --fg2: rgba(0, 0, 0, 0.5);
+  --card: rgba(255, 255, 255, 0.55);
+  --card-border: rgba(0, 0, 0, 0.06);
+  --track: rgba(0, 0, 0, 0.08);
+  --chip: rgba(0, 0, 0, 0.05);
+  --chip-hover: rgba(0, 0, 0, 0.09);
+  --accent: #0a84ff;
+  --danger: #ff453a;
+  --fill: #ffffff;
+  --fill-alpha: 0.55;
+  --rim-alpha: 0.85;
+  --ring-gap: #f4f4f6;
+  --tube-hi: rgb(255 255 255 / 0.55);
+  --tube-veil: rgb(255 255 255 / 0.66);  /* the pad shows only a hint of warm → cool; the orb's light does the rest */
+  --tube-veil-hue: rgb(255 255 255 / 0.5);
+  --tube-rim: rgb(0 0 0 / 0.06);
+  --pool-blend: normal;
+  --pad-shade: 0.05;
+  --pad-off-veil: rgb(255 255 255 / 0.82);
+  --sink-depth: 0.09;
+  --groove-floor: rgb(0 0 0 / 0.13);  /* engraved grid: floor, walls, and the faint lip that catches ambient light */
+  --groove-wall: rgb(0 0 0 / 0.05);
+  --groove-lip: rgb(255 255 255 / 0.35);
+  --groove-hover: rgb(0 0 0 / 0.26);
+  --sink-lip: 0.85;
+  --dim-rgb: 110 110 116;  /* a dim lit orb greys out a little */
+  --dim-max: 0.45;
+  --fill-icon: rgba(0, 0, 0, 0.55);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  /* unlit glass */
+  --glass-hi: rgb(255 255 255 / 0.85);
+  --glass-tint: 0.2;
+  --glass-rim: 0.28;
+  --glass-shade: rgb(0 0 0 / 0.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #f5f5f7;
+    --fg2: rgba(255, 255, 255, 0.5);
+    --card: rgba(255, 255, 255, 0.07);
+    --card-border: rgba(255, 255, 255, 0.06);
+    --track: rgba(255, 255, 255, 0.1);
+    --chip: rgba(255, 255, 255, 0.07);
+    --chip-hover: rgba(255, 255, 255, 0.13);
+    --shadow: none;
+    --fill-alpha: 0.42;
+    --rim-alpha: 0.4;
+    --ring-gap: #2f2f31;
+    --tube-hi: rgb(255 255 255 / 0.16);
+    --tube-veil: rgb(28 28 30 / 0.7);  /* the pad shows only a hint of warm → cool; the orb's light does the rest */
+    --tube-veil-hue: rgb(28 28 30 / 0.64);
+    --pool-blend: plus-lighter;
+    --pad-shade: 0.3;
+    --pad-off-veil: rgb(28 28 30 / 0.84);
+    --sink-depth: 0.3;
+    --groove-floor: rgb(0 0 0 / 0.26);
+    --groove-wall: rgb(0 0 0 / 0.1);
+    --groove-lip: rgb(255 255 255 / 0.04);
+    --groove-hover: rgb(0 0 0 / 0.5);
+    --sink-lip: 0.09;
+    --dim-rgb: 0 0 0;  /* a dim lit orb darkens */
+    --dim-max: 0.55;
+    --tube-rim: rgb(255 255 255 / 0.1);
+    --glass-hi: rgb(255 255 255 / 0.14);
+    --glass-tint: 0.24;
+    --glass-rim: 0.3;
+    --glass-shade: rgb(0 0 0 / 0.35);
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body {
+  margin: 0;
+  background: transparent;
+  color: var(--fg);
+  font: 13px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+  -webkit-font-smoothing: antialiased;
+}
+
+#app { padding: 12px 12px 10px; display: flex; flex-direction: column; gap: 10px; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: default; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- cards ---------- */
+.card {
+  background: var(--card);
+  border: 0.5px solid var(--card-border);
+  border-radius: 14px;
+  padding: 10px;
+  box-shadow: var(--shadow);
+  display: flex; flex-direction: column; gap: 8px;
+  position: relative; overflow: hidden;
+  animation: rise 0.28s cubic-bezier(.2, .8, .2, 1) both;
+}
+.card::before {  /* soft glow in the light's colour */
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(130% 120% at 0% 0%, rgb(var(--c) / 0.28), transparent 62%);
+  opacity: 0; transition: opacity 0.4s ease;
+}
+.card.on::before { opacity: 1; }
+.card > * { position: relative; }
+@keyframes rise { from { opacity: 0; transform: translateY(4px); } }
+.section-label { font-size: 11px; font-weight: 600; color: var(--fg2); text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 4px 0; }
+
+/* ---------- light row ---------- */
+.row { display: flex; align-items: center; gap: 10px; }
+.bulb {
+  width: 36px; height: 36px; border-radius: 50%; flex: none;
+  display: grid; place-items: center;
+  transition: background 0.3s ease, box-shadow 0.3s ease, color 0.3s ease, transform 0.15s ease;
+}
+.bulb svg { width: 18px; height: 18px; }
+.bulb .lit { display: none; }
+.on .bulb .lit { display: block; }
+.on .bulb .unlit { display: none; }
+
+/* ---------- light pad ----------
+   One control per light (and one for all lights): up/down = brightness, left/right = colour temperature
+   (warm → cool), or hue in colour mode. The light's icon is the handle and sits at the light's setting; it
+   lights up the pad around it. --x/--y (0..1) place it; --bri on the card drives --lit (how much light it
+   gives off). The orb's centre travels between --E and size − --E: its radius plus an inner margin, so the
+   orb never touches the pad's edge (PAD_INSET in the script must match). */
+.card { --lit: calc(0.3 + 0.7 * var(--bri, 1)); }
+.card.padded { padding: 0; gap: 0; }
+.card.padded::before { display: none; }
+.card.stale .pad { opacity: 0.55; transition: opacity 0.3s ease; }
+.padded .details { margin-top: 0; }
+.padded .details > div { padding: 0 10px; }  /* horizontal only: vertical padding would leak while collapsed */
+/* unconnected cards too: the details clip their content, so give it the card's 10px gutter inside the clip
+   (otherwise the icon grid's last column, and any glow, is cut at the edge) */
+.card:not(.padded) .details > div { margin: 0 -10px; padding: 0 10px; }
+.padded .details .actions { padding-bottom: 10px; }
+.padded.open .details > div > :first-child { margin-top: 2px; }
+
+/* header above the pad: the light's name (quiet), its mode switch and the expand toggle */
+.head { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 8px 5px 14px; }
+.head .title { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 5px; white-space: nowrap; overflow: hidden; }
+.head .name { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; color: var(--fg2); flex: none; max-width: 100%; }
+.head .sub { font-size: 11px; color: var(--fg2); opacity: 0.75; margin: 0; overflow: hidden; text-overflow: ellipsis; }
+.head .sub:not(:empty)::before { content: "·"; margin-right: 5px; }
+.head .name:has(.rename) { flex: 1; }
+.head .rename { font-size: 12px; padding: 1px 6px; }
+.head .chev { width: 24px; height: 24px; }
+.head .chev svg { width: 11px; height: 11px; }
+
+/* White / Colour switch */
+.seg { display: flex; flex: none; padding: 2px; gap: 2px; border-radius: 99px; }
+.seg button { font-size: 10.5px; font-weight: 600; padding: 2px 8px; border-radius: 99px; transition: background 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, filter 0.15s ease, transform 0.1s ease; }
+.seg button:active { transform: scale(0.93); }
+
+.pad {
+  --R: 11px;  /* the orb's radius: small enough that the presets next to it (about 16px away) can be clicked */
+  --E: calc(var(--R) + 6px);  /* where the orb's centre stops: radius + inner margin */
+  --ox: calc(var(--E) + var(--x, 0.5) * (100% - 2 * var(--E)));  /* the orb's centre, for use inside a box */
+  --oy: calc(var(--E) + (1 - var(--y, 0.5)) * (100% - 2 * var(--E)));  /* as wide / tall as the pad */
+  position: relative; height: 100px; margin: 0 8px 8px; border-radius: 12px; overflow: hidden; touch-action: none;
+  background:
+    linear-gradient(180deg, var(--tube-hi), rgb(255 255 255 / 0) 40%),
+    linear-gradient(to top, rgb(0 0 0 / var(--pad-shade)), rgb(0 0 0 / 0) 75%),  /* dimmer towards the bottom */
+    linear-gradient(var(--tube-veil), var(--tube-veil)),
+    linear-gradient(90deg, var(--grad, var(--track), var(--track)));
+  box-shadow: inset 0 0 0 1px var(--tube-rim), inset 0 1px 0 var(--tube-hi), inset 0 -3px 6px var(--glass-shade);
+}
+.pad.hue { --tube-veil: var(--tube-veil-hue); }  /* colour mode: the spectrum shows more, so you can aim */
+.pad:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card:not(.on) .pad { --tube-veil: var(--pad-off-veil); }  /* off: an unlit surface */
+.pad > * { position: absolute; pointer-events: none; }
+/* the light the orb casts on the pad */
+.pad .pool {
+  width: 240px; height: 180px;
+  left: calc(var(--E) + var(--x, 0.5) * (100% - 2 * var(--E)) - 120px);
+  top: calc(var(--E) + (1 - var(--y, 0.5)) * (100% - 2 * var(--E)) - 90px);
+  background: radial-gradient(closest-side,  /* the orb lights the pad: bright close by, a long soft tail */
+    rgb(var(--c) / calc(0.85 * var(--lit))), rgb(var(--c) / calc(0.5 * var(--lit))) 16%,
+    rgb(var(--c) / calc(0.24 * var(--lit))) 40%, rgb(var(--c) / calc(0.08 * var(--lit))) 70%, rgb(var(--c) / 0));
+  mix-blend-mode: var(--pool-blend);
+  opacity: 0; transition: opacity 0.3s ease, left 0.2s ease-out, top 0.2s ease-out, transform 0.3s ease, filter 0.3s ease;
+}
+.card.on .pad .pool { opacity: 1; }
+/* the orb: the light's icon, positioned at the light's setting */
+.pad .bulb {
+  z-index: 2; width: calc(2 * var(--R)); height: calc(2 * var(--R));
+  left: calc(var(--E) - var(--R) + var(--x, 0.5) * (100% - 2 * var(--E)));
+  top: calc(var(--E) - var(--R) + (1 - var(--y, 0.5)) * (100% - 2 * var(--E)));
+  transition: left 0.2s ease-out, top 0.2s ease-out, background 0.3s ease, box-shadow 0.3s ease, color 0.3s ease, transform 0.25s ease, filter 0.2s ease;
+}
+.pad .bulb svg { width: 13px; height: 13px; }
+.pad.dragging .bulb, .pad.dragging .pool { transition: background 0.3s ease, box-shadow 0.3s ease, transform 0.25s ease, filter 0.3s ease, opacity 0.3s ease; }
+/* adjusting: the light flares up; on release a short flash settles it */
+.pad.dragging .bulb { transform: scale(1.12); }
+/* the orb responds to the pointer: it lifts and brightens on hover (a click toggles the light), dips when
+   pressed. Set by makePad (.orb-hover / .orb-press), since the pad's children don't take pointer events. */
+.pad .aim {
+  z-index: 2; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
+  left: calc(var(--E) + var(--ax, 0.5) * (100% - 2 * var(--E)));
+  top: calc(var(--E) + (1 - var(--ay, 0.5)) * (100% - 2 * var(--E)));
+  box-shadow: 0 0 0 1.5px rgb(var(--c) / 0.75), 0 0 8px 1px rgb(var(--c) / 0.45);
+  opacity: 0; transform: scale(0.5); transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.pad.aiming:not(.dragging) .aim { opacity: 1; transform: none; }
+.pad.orb-hover:not(.dragging) .bulb { transform: scale(1.15); filter: brightness(1.12) saturate(1.1); }
+.card.on .pad.orb-hover:not(.dragging) .bulb { box-shadow: var(--orb-glow-lit), 0 0 calc(18px * var(--lit)) calc(4px * var(--lit)) rgb(var(--c) / calc(0.35 * var(--lit))); }
+.pad.orb-press:not(.dragging) .bulb { transform: scale(0.94); transition-duration: 0.08s; }
+.card.on .pad.dragging .bulb { box-shadow: var(--orb-glow-lit), 0 0 calc(56px * var(--lit)) calc(20px * var(--lit)) rgb(var(--c) / calc(0.3 * var(--lit))); }
+.pad.dragging .pool { transform: scale(1.25); filter: brightness(1.3); }
+@keyframes orb-flash {
+  0% { transform: scale(1.28); filter: brightness(1.45); }
+  100% { transform: scale(1); filter: none; }
+}
+.pad.flash .bulb { animation: orb-flash 0.7s cubic-bezier(.2, .8, .2, 1); }
+
+/* Preset grid, engraved into the pad: lines are grooves at the white presets (vertical) and brightness presets
+   (horizontal), with sinks (small wells) where they cross. The orb is the only light source. Like a real
+   groove, the wall facing the orb (the far side, --side) catches its light, brightest level with the orb and
+   fading along the groove and with distance (--catch, from catchLight); the near wall stays in shadow. A
+   groove the orb sits on fills with light end to end (--full). Only opacity and small gradients change per
+   frame, so dragging stays cheap. */
+@property --catch { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --full { syntax: '<number>'; inherits: true; initial-value: 0; }
+/* --lc: the light in a groove. On a pale pad, a richer version of the light's colour, so it still reads.
+   The extra chroma fades out for near-neutral whites (c below about 0.01–0.06): their hue is meaningless
+   (6500K comes out at 95°, yellow-green), and boosting it showed cool white as a yellow-green glow. */
+.pad .gl {
+  --lc: oklch(from rgb(var(--c)) calc(l - 0.1) calc(c * 1.8 + 0.06 * clamp(0, (c - 0.01) / 0.05, 1)) h);
+  --side: 1; z-index: 1; transition: --catch 0.25s ease-out, --full 0.35s ease;
+}
+.pad.dragging .gl { transition: --full 0.2s ease; }  /* the light follows the pointer directly */
+@media (prefers-color-scheme: dark) { .pad .gl { --lc: rgb(var(--c)); } }
+/* the groove itself: a dark floor between two shaded walls, with a faint lip of reflected light */
+.pad .gl.v {
+  top: 0; bottom: 0; width: 3px; margin-left: -1.5px; left: calc(var(--E) + var(--f) * (100% - 2 * var(--E)));
+  background: linear-gradient(90deg, var(--groove-lip), var(--groove-wall) 25%, var(--groove-floor) 50%, var(--groove-wall) 75%, var(--groove-lip));
+}
+.pad .gl.h {
+  left: 0; right: 0; height: 3px; margin-top: -1.5px; top: calc(var(--E) + (1 - var(--f)) * (100% - 2 * var(--E)));
+  background: linear-gradient(180deg, var(--groove-lip), var(--groove-wall) 25%, var(--groove-floor) 50%, var(--groove-wall) 75%, var(--groove-lip));
+}
+.pad .gl.hover { --groove-floor: var(--groove-hover); }
+.pad .gl::before, .pad .gl::after { content: ""; position: absolute; }
+/* the lit far wall, spilling a little over its lip */
+.pad .gl.v::after {
+  top: 0; bottom: 0; width: 5px; left: calc(1.5px + (var(--side) - 1) * 2.5px); opacity: var(--catch);
+  background: radial-gradient(3px 64px at calc(50% - var(--side) * 50%) var(--oy), var(--lc), transparent);
+}
+.pad .gl.h::after {
+  left: 0; right: 0; height: 5px; top: calc(1.5px + (var(--side) - 1) * 2.5px); opacity: var(--catch);
+  background: radial-gradient(64px 3px at var(--ox) calc(50% - var(--side) * 50%), var(--lc), transparent);
+}
+/* the orb sits on this groove: light runs along it, fading with distance from the orb like the rest of
+   its light (bright at the orb, a long soft tail, almost nothing at the far end) */
+.pad .gl::before {
+  inset: 0; opacity: calc(var(--full) * (0.4 + 0.6 * var(--lit)));
+  --fall: var(--lc), color-mix(in srgb, var(--lc) 55%, transparent) 14%, color-mix(in srgb, var(--lc) 25%, transparent) 38%,
+          color-mix(in srgb, var(--lc) 8%, transparent) 70%, transparent;
+}
+.pad .gl.v::before { background: radial-gradient(2px 75% at 50% var(--oy), var(--fall)); }
+.pad .gl.h::before { background: radial-gradient(75% 2px at var(--ox) 50%, var(--fall)); }
+/* The pad's rim catches the orb's light: brightest on the stretch of edge nearest the orb, fading along it
+   with distance, like the grooves. One thin ring (the box, masked to its padding) whose gradient is centred on
+   the orb: on a card it follows --ox/--oy from CSS alone, so a drag only repaints it. The shared pad has a
+   light per group, so roomLight writes one gradient per lit group into its .rim element (not a variable on
+   the pad, which would restyle every groove on each move). Light mode uses the grooves' richer colour. */
+.pad::after, .pad .rim {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
+  padding: 1.5px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.pad::after {
+  --rc: oklch(from rgb(var(--c)) calc(l - 0.1) calc(c * 1.8 + 0.06 * clamp(0, (c - 0.01) / 0.05, 1)) h);
+  background: radial-gradient(circle 130px at var(--ox) var(--oy), var(--rc),
+    color-mix(in srgb, var(--rc) 45%, transparent) 30%, color-mix(in srgb, var(--rc) 12%, transparent) 65%, transparent);
+  opacity: 0; transition: opacity 0.3s ease;
+}
+.card.on .pad::after { opacity: var(--lit); }
+.pad.room::after { content: none; }  /* the shared pad uses its .rim element */
+@media (prefers-color-scheme: dark) { .pad::after { --rc: rgb(var(--c)); } }
+/* sinks: wells where grooves cross; light falls on the inner wall facing the orb (--sx, --sy) */
+.pad .sink {
+  z-index: 1; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%;
+  left: calc(var(--E) + var(--fx) * (100% - 2 * var(--E)));
+  top: calc(var(--E) + (1 - var(--fy)) * (100% - 2 * var(--E)));
+  background: radial-gradient(circle at 50% 50%, var(--groove-floor), var(--groove-wall) 70%, var(--groove-lip));
+  transition: transform 0.2s ease, --catch 0.25s ease-out;
+}
+.pad.dragging .sink { transition: transform 0.2s ease; }
+.pad .sink::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; opacity: var(--catch);
+  background: radial-gradient(circle at calc(50% + var(--sx, 0) * 32%) calc(50% + var(--sy, 0) * 32%), rgb(var(--c)), rgb(var(--c) / 0.5) 45%, transparent 75%);
+}
+.pad .sink.hover { transform: scale(1.5); }
+.pad .sink.hover::after { opacity: max(var(--catch), 0.55); }
+
+/* values, shown only while adjusting (on the side away from the orb) */
+.pad .readout {
+  z-index: 3; bottom: 8px; right: 9px; padding: 3px 9px; border-radius: 99px;
+  background: var(--glass-plain); box-shadow: var(--glass-plain-edge);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--fg);
+  opacity: 0; transform: translateY(-4px); transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.pad .readout.left { right: auto; left: 9px; }
+.pad .readout.show { opacity: 1; transform: none; }
+.pad .readout small { font-size: 9.5px; font-weight: 500; opacity: 0.7; margin-left: 1px; }
+.pad .readout em { font-style: normal; font-weight: 500; opacity: 0.7; margin-left: 4px; }
+.pad .readout .sep { display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.4; margin: 0 6px; vertical-align: middle; }
+
+/* colour mode: saturation, from white (left) to the full colour (right) */
+.satbar { padding: 0 14px 10px; display: flex; align-items: center; }
+.satbar input {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 8px; margin: 0; border-radius: 99px;
+  background: linear-gradient(90deg, rgb(255 255 255), rgb(var(--hue-rgb, 255 0 0)));
+  box-shadow: inset 0 0 0 1px var(--tube-rim), inset 0 -2px 3px var(--glass-shade);
+}
+.satbar input:hover::-webkit-slider-thumb { transform: scale(1.15); }
+.satbar input:active::-webkit-slider-thumb { transform: scale(1.05); }
+.satbar input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.satbar input::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; transition: transform 0.15s ease;
+  background: var(--orb-hi), rgb(var(--sat-rgb, 255 255 255));
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / var(--rim-alpha)), 0 1px 3px rgb(0 0 0 / 0.3);
+}
+.meta { flex: 1; min-width: 0; }
+.name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub { color: var(--fg2); font-size: 11.5px; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rename { width: 100%; font: inherit; font-weight: 600; color: var(--fg); background: var(--glass); border: 0; box-shadow: inset 0 0 0 1.5px rgb(var(--c, 140 140 150) / 0.8), inset 0 -2px 4px var(--glass-shade); border-radius: 6px; padding: 2px 6px; outline: none; }
+.chev {
+  width: 28px; height: 28px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  transition: background 0.25s ease, box-shadow 0.25s ease, color 0.25s ease, filter 0.15s ease, transform 0.1s ease;
+}
+.chev:active { transform: scale(0.9); }
+.chev svg { width: 13px; height: 13px; transition: transform 0.3s cubic-bezier(.2, .8, .2, 1); }
+.open .chev svg { transform: rotate(180deg); }
+
+/* ---------- chips & swatches ---------- */
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 500;
+  transition: background 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, filter 0.15s ease, transform 0.1s ease;
+}
+.chip:active { transform: scale(0.95); }
+/* rows that scroll sideways (effects, icon choices): trackpad swipe, Shift+wheel or click-and-drag
+   (makeScroller), fading out on whichever side has more to show. The fades follow the scroll position
+   through a scroll-driven animation: none at the start on the left, none at the end on the right. A row
+   that doesn't scroll has no scroll range, so the animation is inactive and neither side fades. */
+@property --fl { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --fr { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes hscroll-fades {
+  0% { --fl: 0px; --fr: 30px; }
+  0.1% { --fl: 26px; }  /* the first / last fraction of a pixel or so: the fade is either there or not */
+  99.9% { --fr: 30px; }
+  100% { --fl: 26px; --fr: 0px; }
+}
+.hscroll {
+  animation: hscroll-fades linear both; animation-timeline: scroll(self inline);
+  overflow-x: auto; overflow-y: hidden; scroll-padding: 0 24px;
+  margin: -14px -10px; padding: 14px 10px;  /* room so the selected item's glow isn't clipped */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+}
+.hscroll.dragging > * { pointer-events: none; }
+.hscroll.dragging { cursor: grabbing; }
+.hscroll::-webkit-scrollbar { display: none; }
+.chips.hscroll { flex-wrap: nowrap; }
+.chips.hscroll .chip { flex: none; }
+
+/* white presets: a row of colour dots with labels */
+.swatches { display: flex; justify-content: space-between; }
+.swatch {
+  width: 24px; height: 24px; border-radius: 50%;
+  transition: transform 0.15s ease, box-shadow 0.25s ease;
+}
+.swatch:hover { transform: scale(1.12); }
+.swatch:active { transform: scale(0.94); }
+.swatch.custom {
+  background: radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.4), rgb(255 255 255 / 0) 60%), conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+  position: relative; overflow: hidden; box-shadow: inset 0 -2px 4px rgb(0 0 0 / 0.15);
+}
+.swatch.custom input { position: absolute; inset: -8px; opacity: 0; width: 40px; height: 40px; }
+
+/* ---------- expandable details ---------- */
+.details {
+  --open-time: 0.28s;
+  display: grid; grid-template-rows: 0fr; margin-top: -8px;  /* cancel the card gap while collapsed */
+  transition: grid-template-rows var(--open-time) cubic-bezier(.2, .8, .2, 1), margin-top var(--open-time) cubic-bezier(.2, .8, .2, 1);
+}
+.open .details { grid-template-rows: 1fr; margin-top: 0; }
+/* min-width 0 + a minmax(0, 1fr) column: the details are never wider than the card, however wide a
+   sideways-scrolling row inside them is (otherwise right-aligned controls end up past the card's edge) */
+.details { grid-template-columns: minmax(0, 1fr); }
+.details > div {
+  overflow: hidden; min-width: 0; display: flex; flex-direction: column; gap: 9px;
+  transition: overflow 0s allow-discrete;  /* closing: clip at once */
+}
+/* the clip is only for the open/close animation: once open, glows (switches, chips, icons) may spill over
+   the edge instead of being cut off in a hard line. Opening, the clip lifts when the animation ends (a
+   discrete transition, delayed by its length); with reduced motion, at once. */
+.open .details > div { overflow: visible; transition-delay: var(--open-time); }
+.details > div > :first-child { margin-top: 2px; }
+.group-label { font-size: 11px; color: var(--fg2); font-weight: 600; margin-bottom: -4px; }
+/* a section with an on/off switch (Effect, Icon): label left, switch right, content below while on */
+.sw-row { display: flex; align-items: center; justify-content: space-between; min-height: 20px; }
+.sw-row .group-label { margin: 0; }
+.switch { position: relative; width: 30px; height: 18px; border-radius: 99px; flex: none; transition: background 0.2s ease, box-shadow 0.2s ease, filter 0.15s ease; }
+.switch::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, #fff, rgb(235 235 240)); box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  transition: transform 0.22s cubic-bezier(.2, .8, .2, 1), width 0.15s ease;
+}
+.switch.on::after { transform: translateX(12px); }
+.switch:active::after { width: 17px; }  /* pressed: the knob stretches, as on macOS */
+.switch.on:active::after { transform: translateX(9px); }
+.actions { display: flex; gap: 5px; justify-content: flex-end; padding-top: 2px; }
+.icon-section { display: flex; flex-direction: column; gap: 9px; }
+.icon-picker { display: grid; grid-template-rows: repeat(2, 34px); grid-auto-columns: 34px; gap: 4px; }
+.icon-choice {
+  width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center;
+  transition: background 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, filter 0.15s ease, transform 0.1s ease;
+}
+.icon-choice:active { transform: scale(0.92); }
+.icon-choice svg { width: 19px; height: 19px; }
+.link { font-size: 11.5px; font-weight: 500; padding: 3px 9px; border-radius: 8px; transition: filter 0.15s ease, color 0.15s ease, transform 0.1s ease; }
+.link:active { transform: scale(0.95); }
+/* Remove: glass tinted red at rest (its text stays neutral); on hover and while confirming it lights up red */
+.link.danger { --c: 255 69 58; }
+.link.danger:not(:hover):not(.confirm) { color: color-mix(in srgb, rgb(140 140 150) 35%, var(--fg)); }
+.link.danger:hover, .link.danger.confirm {  /* a deeper red, edged in a darker red like the glass buttons' tinted rims */
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 70%), rgb(196 58 52); color: #fff;
+  box-shadow: inset 0 0 0 1px rgb(140 28 24 / 0.55), inset 0 -2px 4px rgb(0 0 0 / 0.15);
+}
+
+/* ---------- buttons ---------- */
+.btn {
+  --c: 10 132 255;  /* lit in the accent blue */
+  padding: 4px 12px; border-radius: 99px; font-size: 11.5px; font-weight: 600; color: #fff; flex: none;
+  transition: filter 0.15s ease, transform 0.1s ease;
+}
+.btn:hover { filter: brightness(1.1); }
+.btn:active { transform: scale(0.95); }
+.btn.ghost { --c: 140 140 150; }  /* neutral glass, not the accent of the lit Pair button */
+.spinner {
+  width: 13px; height: 13px; border-radius: 50%; flex: none;
+  border: 2px solid var(--track); border-top-color: var(--fg2);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.hint { color: var(--fg2); font-size: 11.5px; line-height: 1.4; }
+
+
+/* ---------- footer toolbar: Add Light, status message, Quit ---------- */
+footer { display: flex; align-items: center; gap: 8px; padding: 2px 0 0; }
+.pill-btn {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+  height: 28px; padding: 0 12px 0 10px; border-radius: 99px;
+  color: var(--fg); font-size: 12px; font-weight: 550;
+  transition: filter 0.15s ease, transform 0.1s ease;
+}
+.pill-btn svg { width: 12px; height: 12px; }
+.round-btn {
+  width: 28px; height: 28px; border-radius: 50%; flex: none; margin-left: auto;
+  display: grid; place-items: center; color: var(--fg2);
+  transition: filter 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+.round-btn svg { width: 13px; height: 13px; }
+.pill-btn:hover, .round-btn:hover { color: var(--fg); }
+.pill-btn:active, .round-btn:active { transform: scale(0.94); }
+.toast {
+  flex: 1; min-width: 0; text-align: center; color: var(--fg2); font-size: 11.5px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  animation: rise 0.25s ease both;
+}
+.toast:not([hidden]) + .round-btn { margin-left: 0; }  /* with a message showing, it fills the middle */
+.icon-btn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 7px; color: var(--fg2); font-size: 12px; font-weight: 500; }
+.icon-btn:hover { background: var(--chip-hover); color: var(--fg); }
+.icon-btn svg { width: 13px; height: 13px; }
+/* ---------- orb system: one look for everything that can light up ----------
+   Lit (on / selected): the item's colour (--c), a glossy highlight, a light rim and a glow halo.
+   Unlit (off / not selected): frosted glass with a soft top highlight, an inner shade, and a hint of the
+   item's colour in its rim and glyph. --ink is the readable glyph/text colour on a lit item.
+   The helpers are declared on the controls that use them (so var(--c) resolves per control), not on every
+   element: when a card's --c changes during a drag, only these recompute, not every span and SVG path. */
+:where(.bulb, .chev, .swatch, .chip, .icon-choice, .seg, .seg button, .switch, .link, .btn, .pill-btn, .round-btn, .readout, .satbar input, .rename, .count, .ring) {
+  --orb-hi: radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0) 60%);
+  --orb-glow: 0 0 0 1.5px rgb(255 255 255 / var(--rim-alpha)), 0 0 10px 2px rgb(var(--c)), 0 0 24px 8px rgb(var(--c) / 0.55), 0 0 44px 16px rgb(var(--c) / 0.28);
+  /* the same glow scaled by the light's output (--lit): dim lights glow smaller and fainter */
+  --orb-glow-lit:
+    0 0 0 1.5px rgb(255 255 255 / calc(var(--rim-alpha) * (0.5 + 0.5 * var(--lit, 1)))),
+    0 0 calc(10px * var(--lit, 1)) calc(2px * var(--lit, 1)) rgb(var(--c) / var(--lit, 1)),
+    0 0 calc(24px * var(--lit, 1)) calc(8px * var(--lit, 1)) rgb(var(--c) / calc(0.55 * var(--lit, 1))),
+    0 0 calc(44px * var(--lit, 1)) calc(16px * var(--lit, 1)) rgb(var(--c) / calc(0.28 * var(--lit, 1)));
+  --orb-glow-lit-sm:
+    0 0 0 1.5px rgb(255 255 255 / calc(var(--rim-alpha) * (0.5 + 0.5 * var(--lit, 1)))),
+    0 0 calc(7px * var(--lit, 1)) 1px rgb(var(--c) / calc(0.95 * var(--lit, 1))),
+    0 0 calc(16px * var(--lit, 1)) calc(4px * var(--lit, 1)) rgb(var(--c) / calc(0.45 * var(--lit, 1)));
+  /* a lit orb dims towards the unlit look at low output */
+  --orb-dim: linear-gradient(rgb(var(--dim-rgb) / calc((1 - var(--lit, 1)) * var(--dim-max))), rgb(var(--dim-rgb) / calc((1 - var(--lit, 1)) * var(--dim-max))));
+  --orb-glow-sm: 0 0 0 1.5px rgb(255 255 255 / var(--rim-alpha)), 0 0 7px 1px rgb(var(--c) / 0.95), 0 0 16px 4px rgb(var(--c) / 0.45);
+  --glass: radial-gradient(circle at 34% 22%, var(--glass-hi), rgb(255 255 255 / 0) 55%),
+           radial-gradient(120% 90% at 50% 125%, rgb(var(--c, 140 140 150) / var(--glass-tint)), rgb(0 0 0 / 0) 70%),
+           var(--track);
+  --glass-edge: inset 0 0 0 1px rgb(var(--c, 140 140 150) / var(--glass-rim)), inset 0 -3px 6px var(--glass-shade);
+  --glass-ink: color-mix(in srgb, rgb(var(--c, 140 140 150)) 50%, var(--fg2));
+  --glass-text: color-mix(in srgb, rgb(var(--c, 140 140 150)) 35%, var(--fg));  /* labels on glass: same tint, readable */
+  /* glass for neutral controls (no colour of their own) */
+  --glass-plain: linear-gradient(180deg, var(--glass-hi), rgb(255 255 255 / 0) 70%), var(--chip);
+  --glass-plain-edge: inset 0 0 0 1px var(--card-border), inset 0 -2px 4px var(--glass-shade);
+}
+
+/* light icons: unlit glass when off, lit orb when on */
+.bulb { background: var(--glass); box-shadow: var(--glass-edge); color: var(--glass-ink); }
+.on .bulb { background: var(--orb-hi), var(--orb-dim), var(--bulbbg, rgb(var(--c))); box-shadow: var(--orb-glow-lit); color: var(--ink, rgba(0, 0, 0, 0.62)); }
+
+/* expand toggle: glass, lit while a lit light's card is open */
+.chev { background: var(--glass); box-shadow: var(--glass-edge); color: var(--glass-ink); }
+.chev:hover { filter: brightness(1.12); }
+.open.on .chev { background: var(--orb-hi), var(--orb-dim), rgb(var(--c)); box-shadow: var(--orb-glow-lit-sm); color: var(--ink, rgba(0, 0, 0, 0.65)); }
+
+/* white presets and colour swatches show their colour as a matte orb; the selected one lights up */
+.swatch:not(.custom) {
+  background: radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.32), rgb(255 255 255 / 0) 60%), rgb(var(--c));
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.18), inset 0 -2px 4px rgb(0 0 0 / 0.14);
+}
+.swatch.active { background: var(--orb-hi), rgb(var(--c)); box-shadow: var(--orb-glow-sm); }
+
+/* Every control that isn't selected (or on) is the same tinted glass as the closed expand toggle: effect
+   chips, icon choices, the White/Colour switch, section switches, Rename/Remove, and the glass buttons
+   (Retry, Cancel, Add Light, Quit; outside a card --c falls back to neutral grey). The selected one lights
+   up in the light's colour; on a light that's off it stays glass with a rim in the light's colour. */
+.chip, .icon-choice, .seg, .switch, .link, .btn.ghost, .pill-btn, .round-btn {
+  background: var(--glass); box-shadow: var(--glass-edge); color: var(--glass-ink);
+}
+.chip, .link, .seg button, .pill-btn, .btn.ghost { color: var(--glass-text); }
+.chip:hover, .icon-choice:hover, .link:hover, .seg button:hover, .switch:hover,
+.pill-btn:hover, .round-btn:hover, .btn.ghost:hover { filter: brightness(1.12); }
+.chip:hover, .icon-choice:hover, .link:hover, .seg button:hover, .pill-btn:hover, .round-btn:hover, .btn.ghost:hover { color: var(--fg); }
+.on .chip.active, .on .icon-choice.active, .on .seg button.active, .on .switch.on {
+  background: var(--orb-hi), rgb(var(--c)); box-shadow: var(--orb-glow-sm); color: var(--ink, rgba(0, 0, 0, 0.75));
+}
+.on .seg button.active { box-shadow: 0 0 0 1px rgb(255 255 255 / var(--rim-alpha)), 0 0 6px 1px rgb(var(--c) / 0.8); }
+/* icon choices sit close to the card edge: a tighter glow that stays inside the 10px gutter */
+.on .chip.active { box-shadow: 0 0 0 1.5px rgb(255 255 255 / var(--rim-alpha)), 0 0 7px 1px rgb(var(--c) / 0.85); }
+.on .switch.on { box-shadow: 0 0 0 1.5px rgb(255 255 255 / var(--rim-alpha)), 0 0 7px 1px rgb(var(--c) / 0.85); }
+.on .icon-choice.active { box-shadow: 0 0 0 1.5px rgb(255 255 255 / var(--rim-alpha)), 0 0 7px 1px rgb(var(--c) / 0.85); }
+.card:not(.on) .chip.active, .card:not(.on) .icon-choice.active, .card:not(.on) .seg button.active, .card:not(.on) .switch.on {
+  background: var(--glass); box-shadow: inset 0 0 0 1.5px rgb(var(--c) / 0.8), inset 0 -3px 6px var(--glass-shade); color: var(--fg);
+}
+
+/* buttons: lit (Pair) or glass (Retry, Cancel, Add Light, Quit) */
+.btn { background: var(--orb-hi), rgb(var(--c)); box-shadow: var(--orb-glow-sm); }
+
+
+/* ---------- layouts: two pages side by side; a sideways swipe snaps to one or the other ---------- */
+.pager { overflow: hidden; margin: -6px; padding: 6px; transition: height 0.3s cubic-bezier(.2, .8, .2, 1); }
+.track { display: flex; align-items: flex-start; gap: 12px; transition: transform 0.38s cubic-bezier(.2, .8, .2, 1); }
+.track.following { transition: none; }  /* follows the fingers during a swipe, snaps on release */
+.page { flex: 0 0 100%; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.dots { display: flex; justify-content: center; gap: 7px; margin: -2px 0 -4px; }
+.dots button { width: 7px; height: 7px; border-radius: 50%; transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.1s ease; }
+.dots button:hover { filter: brightness(1.2); }
+.dots button:active { transform: scale(0.85); }
+.dots button { background: var(--track); box-shadow: inset 0 0 0 1px var(--card-border); }
+.dots button.active { background: var(--fg2); }
+
+/* ---------- layout 2: one pad for all lights ----------
+   Each group (one or more lights set together) is a light source on the pad: .src holds its pool of light
+   and its orb, placed by --x/--y and lit by its own --c/--bri like a card's pad. */
+.pad.room { height: 220px; }
+.pad .src { inset: 0; --lit: calc(0.3 + 0.7 * var(--bri, 1)); }
+.pad .src > * { position: absolute; pointer-events: none; }
+.pad .src.on .pool { opacity: 1; }
+.pad .src.faded { opacity: 0.38; }  /* can't follow this axis (e.g. a white-only light in the white view) */
+.pad .src.away { display: none; }  /* can't show colour: not on the pad in the colour view */
+.pad .src.dragging .bulb, .pad .src.dragging .pool { transition: background 0.3s ease, box-shadow 0.3s ease, transform 0.25s ease, filter 0.3s ease, opacity 0.3s ease; }
+.pad .src.dragging .bulb { transform: scale(1.12); }
+.pad .src.dragging { z-index: 5; }
+.pad .src.hover:not(.dragging) .bulb { transform: scale(1.15); filter: brightness(1.12) saturate(1.1); }
+.pad .src.press:not(.dragging) .bulb { transform: scale(0.94); transition-duration: 0.08s; }
+/* the light a tap would move: lifted, ringed (dashed; selection is solid), and tethered to where it would land */
+.pad .src.next:not(.dragging):not(.hover) .bulb { transform: scale(1.08); filter: brightness(1.06); }
+.pad .src.next .bulb { outline: 1.5px dashed rgb(var(--c) / 0.85); outline-offset: 3px; }
+.pad .tether {
+  z-index: 1; height: 2px; margin-top: -1px; transform-origin: 0 50%;
+  left: var(--tx); top: var(--ty); width: var(--tw); transform: rotate(var(--ta));
+  background: repeating-linear-gradient(90deg, rgb(var(--c) / 0.85) 0 4px, transparent 4px 8px);
+  opacity: 0; transition: opacity 0.15s ease;
+}
+.pad.aiming:not(.moving):not(.single) .tether { opacity: 1; }  /* with one light there's no question which */
+.pad .src.on.flash .bulb { animation: orb-flash 0.7s cubic-bezier(.2, .8, .2, 1); }
+/* selected (its settings are open below): a ring in its colour */
+.pad .src.sel .bulb { outline: 1.5px solid rgb(var(--c)); outline-offset: 3px; }
+/* a group being dragged onto another: the target swells and rings, inviting the drop */
+.pad .src.target .bulb { transform: scale(1.3); outline: 1.5px dashed rgb(var(--c)); outline-offset: 4px; }
+.pad.moving .gl { transition: --full 0.2s ease; }
+.pad.moving .sink { transition: transform 0.2s ease; }
+/* number of lights in a group */
+.pad .src .count {
+  z-index: 3; min-width: 13px; height: 13px; padding: 0 3px; border-radius: 7px;
+  font-size: 9px; font-weight: 700; line-height: 13px; text-align: center; font-variant-numeric: tabular-nums;
+  left: calc(var(--E) + var(--x) * (100% - 2 * var(--E)) + 5px);
+  top: calc(var(--E) + (1 - var(--y)) * (100% - 2 * var(--E)) - 17px);
+  background: var(--glass); box-shadow: var(--glass-edge); color: var(--fg);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+/* a group held open (long press): its lights fan out around it and can be dragged out or tapped */
+.pad .src.open > .bulb, .pad .src.open > .count { opacity: 0.25; }
+.pad .src.open > .pool { opacity: 0.5; }
+.pad .src .ring {
+  z-index: 3; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 50%;
+  left: calc(var(--E) + var(--x) * (100% - 2 * var(--E))); top: calc(var(--E) + (1 - var(--y)) * (100% - 2 * var(--E)));
+  box-shadow: inset 0 0 0 1px rgb(var(--c) / 0.45), 0 0 0 1px rgb(255 255 255 / 0.06);
+  background: radial-gradient(closest-side, rgb(var(--c) / 0.12), rgb(var(--c) / 0));
+  opacity: 0; transform: scale(0.4); transition: opacity 0.2s ease, transform 0.25s cubic-bezier(.2, .8, .2, 1.2);
+}
+.pad .src.open .ring { opacity: 1; transform: none; }
+.pad .mem {
+  z-index: 4; width: 20px; height: 20px; margin: -10px 0 0 -10px;
+  left: calc(var(--E) + var(--x) * (100% - 2 * var(--E)) + var(--mx, 0px));
+  top: calc(var(--E) + (1 - var(--y)) * (100% - 2 * var(--E)) + var(--my, 0px));
+  opacity: 0; transform: scale(0.3); transition: opacity 0.2s ease, transform 0.25s cubic-bezier(.2, .8, .2, 1.2), left 0.25s cubic-bezier(.2, .8, .2, 1), top 0.25s cubic-bezier(.2, .8, .2, 1);
+}
+.pad .src.open .mem { opacity: 1; transform: none; }
+.pad .mem .bulb { position: static; width: 20px; height: 20px; }
+.pad .mem .bulb svg { width: 11px; height: 11px; }
+.pad .mem.hover .bulb { transform: scale(1.2); }
+.pad .mem.dragging { transition: opacity 0.2s ease, transform 0.2s ease; transform: scale(1.25); z-index: 6; }
+
+/* settings of the selected group or light, below the pad (same controls as a card's dropdown) */
+.room-settings { display: flex; flex-direction: column; gap: 9px; padding: 0 10px 10px; }
+.room-settings:empty { display: none; }
+.rs-head { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+.rs-head .title { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 5px; white-space: nowrap; overflow: hidden; }
+.rs-head .name { font-size: 12.5px; font-weight: 650; }
+.rs-head .name:has(.rename) { flex: 1; }
+.rs-head .sub { font-size: 11px; color: var(--fg2); margin: 0; overflow: hidden; text-overflow: ellipsis; }
+.rs-head .sub:not(:empty)::before { content: "·"; margin-right: 5px; }
+.rs-back { font-size: 11px; font-weight: 600; color: var(--fg2); padding: 2px 6px 2px 2px; border-radius: 6px; margin-left: -2px; }
+.rs-back:hover { color: var(--fg); }
+.rs-members { display: flex; flex-direction: column; gap: 3px; }
+.rs-member {
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 4px 8px 4px 4px; border-radius: 9px;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+.rs-member:hover { background: var(--chip-hover); }
+.rs-member:active { transform: scale(0.98); }
+.rs-member .bulb { width: 24px; height: 24px; }
+.rs-member .bulb svg { width: 13px; height: 13px; }
+.rs-member .name { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; }
+.rs-member .sub { font-size: 11px; color: var(--fg2); margin: 0; }
+.rs-member svg.go { width: 10px; height: 10px; color: var(--fg2); transform: rotate(-90deg); flex: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  .details { --open-time: 0s; }  /* also the delay before the open details stop clipping */
+}
+.empty { text-align: center; padding: 18px 10px; color: var(--fg2); }
+/* layout 2 with no light connected: what's going on, and what to do */
+.room-empty { align-items: center; text-align: center; gap: 6px; padding: 22px 16px 18px; }
+.room-empty .spinner { width: 18px; height: 18px; margin-bottom: 4px; }
+.room-empty .bulb { width: 40px; height: 40px; margin-bottom: 4px; }
+.room-empty .bulb svg { width: 20px; height: 20px; }
+.room-empty b { font-size: 13.5px; font-weight: 650; }
+.room-empty .hint { max-width: 250px; }
+.room-empty .btn { margin-top: 6px; }
+.empty b { display: block; color: var(--fg); font-size: 13.5px; margin-bottom: 4px; }

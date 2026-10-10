@@ -21,4 +21,5 @@ only-include = ["hue.py", "menubar.py"]
 [dependency-groups]
 dev = [
     "py2app>=0.28.10",
+    "pytest>=9.1.1",
 ]

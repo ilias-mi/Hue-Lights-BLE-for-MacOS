@@ -14,6 +14,7 @@ uv sync -q
 # Build outside the project root so py2app doesn't pick up pyproject.toml
 cd "$PROJECT/macapp"
 rm -rf build dist
+"$PROJECT/.venv/bin/python" "$PROJECT/tools/make_icon.py" HueLights.icns  # the menu bar's lightbulb as the app icon
 "$PROJECT/.venv/bin/python" setup.py py2app -A > build.log 2>&1 < /dev/null || { tail -20 build.log; exit 1; }
 
 pkill -f "Hue Lights.app/Contents/MacOS" 2>/dev/null || true
