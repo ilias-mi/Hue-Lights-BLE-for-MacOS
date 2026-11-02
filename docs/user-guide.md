@@ -63,7 +63,7 @@ At the bottom of the panel:
 
 The panel follows your Mac's light or dark appearance.
 
-**Two layouts.** Swipe sideways anywhere in the panel (two fingers, or Shift + mouse wheel), or click the two dots, to switch between one pad for all lights (left) and a card per light (right). The panel always settles on one of them and remembers the one you used last.
+**Two layouts.** Swipe sideways anywhere in the panel (two fingers, or Shift + mouse wheel), or click the two layout switches at the top, to switch between one pad for all lights (left, a square) and a card per light (right, stacked bars). The panel always settles on one of them and remembers the one you used last.
 
 ## Layout 1: a card per light
 
@@ -120,11 +120,13 @@ Every connected light is on one taller pad. Lights in a **group** are set togeth
 - **Hold** a group: its lights fan out around it. Drag one out to take it out of the group (it's set to where you drop it), or onto another group to move it there. Tap one to open its settings.
 - **Tap** a light or group to select it and show its settings below the pad: on/off, and
   - for a light, the same settings as a card's **⌄** (colours, effect, icon, rename, remove)
-  - for a group, its lights (tap one for its own settings) and colours for all of them
+  - for a group, its lights (tap a light's icon to turn it on or off, or its name for its own settings) and colours for all of them
 - **Tap an empty spot** and the nearest light or group moves there. Hovering shows which one (a dashed ring and a dashed line to where it would land) and the presets it would snap to.
 - **White / Colour** switches the pad between tone and colour. The colour view only shows lights that can make colours. In a group that also has white-only bulbs, the colour lights form a group of their own while you're in Colour, and rejoin their group (taking its white) when you switch back to White.
 
-The white range on this pad is the range every light can reach, so lights in a group always match.
+The white range on this pad runs from the warmest to the coolest any connected light reaches. A light stops at its own limit, so at the far ends lights in a group can differ. Each light's warmest and coolest value also gets its own line on the grid, which works like a preset.
+
+Moving a group leaves its lights that are off alone: they stay off and keep their setting. Only a group that's completely off turns on when you move it.
 
 **Groups are remembered**, also across restarts. A light that's off at the switch keeps its group. The very first time, all connected lights start in one group, and a light you add later gets a group of its own. Removing a light takes it out of its group.
 

@@ -222,6 +222,23 @@ def test_add_only_what_the_scan_found(panel, config_path):
     assert hue.load_config()["lights"]["Lamp"] == ADDR2
 
 
+def test_shared_white_axis_spans_the_connected_lights(panel):
+    assert panel.widest_temp_range() == (menubar.TEMP_MIN_K, menubar.TEMP_MAX_K)  # nothing connected yet
+
+    def add(alias, address, warmest, coolest, ready=True):
+        panel.cfg["limits"][address] = {"max_mireds": round(1e6 / warmest), "min_mireds": round(1e6 / coolest)}
+        c = panel.new_light(alias, address)
+        c.ready, c.light = ready, FakeLight(300)
+        panel.lights[alias] = c
+
+    panel.lights.clear()
+    add("Narrow", ADDR, 2500, 5000)
+    add("Warm", ADDR2, 2200, 4000)
+    assert panel.widest_temp_range() == (2200, 5000)
+    panel.lights["Warm"].ready = False  # only connected lights count
+    assert panel.widest_temp_range() == (2500, 5000)
+
+
 def test_groups_keep_only_known_lights_once(panel):
     panel.handle({"action": "groups", "groups": [[ADDR, ADDR, "junk", 3], {"x": 1}, [ADDR2]]})
     assert hue.load_config()["groups"] == [[ADDR]]

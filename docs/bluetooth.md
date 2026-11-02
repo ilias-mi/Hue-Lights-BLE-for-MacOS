@@ -45,7 +45,7 @@ Lights reach different white ranges (for example down to 2000K or only 2200K), b
 
 5. **Edges correct themselves.** Asking for a light's learned edge asks it for the furthest any Hue light goes (500 or 153 mireds, `LightCtl._temp_target`). The light stops at its real limit, which looks the same if the learned limit is right, and step 2 learns the real one if it isn't. Without this, a limit learned too narrow was permanent: the pad never goes past it, so nothing ever asked for more.
 
-Each card uses its own light's range. The shared pad uses `PanelController.common_temp_range()`, the intersection of all ranges, so a group never asks a light for more than it can do.
+Each card uses its own light's range. The shared pad uses `PanelController.widest_temp_range()`, the union of the connected lights' ranges. The panel still never asks a light for more than it can do: `setLights` clamps the value to each light's own `range`.
 
 ## Fading between whites
 

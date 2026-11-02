@@ -116,7 +116,7 @@ Actions that change Python's state end with a `push()`. The ones in `UNCHANGED_B
   scan: { scanning, results: [{ name, address }], done },
   message,           // shown for 4 seconds
   presets, colours, effects,
-  tempRange,         // the range every light can reach (layout 2)
+  tempRange,         // warmest to coolest of any connected light (layout 2)
   layout, groups,
 }
 ```

@@ -12,6 +12,8 @@
 </head>
 <body>
 <div id="app">
+  <!-- miniatures of the layouts: one shared pad (a rounded square), a stack of cards -->
+  <div class="dots" id="dots" role="tablist" aria-label="Layout"><button data-page="2" role="tab" aria-label="All lights on one pad"></button><button data-page="1" role="tab" aria-label="A card per light"><i></i><i></i><i></i></button></div>
   <!-- two layouts side by side (the shared pad left, the cards right); a sideways swipe anywhere moves
        between them (see makePager). Each page's data-layout is the number saved as the layout. -->
   <div class="pager" id="pager"><div class="track">
@@ -35,7 +37,6 @@
   <div id="lights" style="display:flex;flex-direction:column;gap:8px"></div>
   </div>
   </div></div>
-  <div class="dots" id="dots" role="tablist" aria-label="Layout"><button data-page="2" role="tab" aria-label="All lights on one pad"></button><button data-page="1" role="tab" aria-label="A card per light"></button></div>
   <section class="card" id="scan" hidden></section>
 
   <footer>

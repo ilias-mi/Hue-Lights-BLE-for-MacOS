@@ -244,7 +244,7 @@ class LightCtl:
         """HueBLE assumes 153–500 mireds for every light, but many Hue lights only reach e.g. 454 (2200K).
         A light clamps out-of-range values and reports what it actually set, so compare and remember.
 
-        A wrong limit locks the light out of part of its white range (and narrows All Lights), so only
+        A wrong limit locks the light out of part of its white range, so only
         trust a reading taken in white mode with no effect running, that is stable across two reads and
         plausible for a Hue light (hue.plausible_limits)."""
         await asyncio.sleep(1.0)
@@ -521,7 +521,7 @@ class PanelController:
             "presets": hue.TEMP_PRESETS,
             "colours": {c: hue.NAMED_COLOURS[c] for c in COLOURS},
             "effects": [e.name.lower() for e in HueBLE.EffectType if e is not HueBLE.EffectType.NONE],
-            "tempRange": list(self.common_temp_range()),  # shared by every white light
+            "tempRange": list(self.widest_temp_range()),  # the shared pad's white axis
             "layout": self.cfg["layout"],
             "groups": self.cfg["groups"],  # layout 2's groups, as lists of light addresses
         }
@@ -663,12 +663,13 @@ class PanelController:
         ctl.awake = lambda: self.active
         return ctl
 
-    def common_temp_range(self) -> tuple[int, int]:
-        """The kelvin range every colour-temperature light can reach (the shared pad's white axis)."""
+    def widest_temp_range(self) -> tuple[int, int]:
+        """The kelvin range from the warmest to the coolest any connected light reaches (the shared pad's
+        white axis). The panel stops each light at its own range."""
         ranges = [c.temp_range() for c in self.temp_capable() if c.ready]
         if not ranges:
             return TEMP_MIN_K, TEMP_MAX_K
-        return max(r[0] for r in ranges), min(r[1] for r in ranges)
+        return min(r[0] for r in ranges), max(r[1] for r in ranges)
 
     def limits_learned(self, ctl: LightCtl, limits: dict) -> None:
         """Main thread: a light turned out to have a different temperature range than we knew."""
