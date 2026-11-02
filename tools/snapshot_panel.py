@@ -40,7 +40,7 @@ state = {  # sample lights with generic names (the README screenshots are made f
   "presets": {"candle": 2000, "warm": 2700, "soft": 3000, "neutral": 4000, "cool": 5000, "daylight": 6500},
   "colours": {"red": "#ff3b30", "orange": "#ff9500", "yellow": "#ffcc00", "green": "#34c759", "cyan": "#32ade6", "blue": "#007aff", "purple": "#5856d6", "magenta": "#af52de", "pink": "#ff2d55"},
   "effects": ["candle", "fireplace", "prism", "sparkle", "opal", "glisten", "underwater", "cosmos", "sunbeam", "enchant"],
-  "tempRange": [2200, 6500],
+  "tempRange": [2000, 6500],
 }
 if len(sys.argv) > 2:  # optional: a JSON file with real state, e.g. from PanelController().snapshot()
     state = json.load(open(sys.argv[2]))

@@ -114,8 +114,11 @@ const BRI_PRESETS = [{ n: 'night', v: 1 }, { n: 'dim', v: 25 }, { n: 'medium', v
 const nearBri = (raw, tol) => BRI_PRESETS.find(p => Math.abs(p.v - raw) <= tol);
 // The pad's x axis: white (colour temperature in kelvin) or colour (hue in degrees), or none (brightness only)
 const axisCache = new Map();  // axes are looked up on every pointer move, so build each one once
-const ctAxis = ([lo, hi]) => axisCache.get(`ct${lo}-${hi}`)
-  ?? axisCache.set(`ct${lo}-${hi}`, { kind: 'ct', lo, hi, step: 50, key: 50, presets: presetList([lo, hi]) }).get(`ct${lo}-${hi}`);
+// ends: more temperatures to mark as presets (the shared pad: where each light stops)
+const ctAxis = ([lo, hi], ends = []) => {
+  const marks = [...new Set(ends)].sort((a, b) => a - b), id = `ct${lo}-${hi}:${marks}`;
+  return axisCache.get(id) ?? axisCache.set(id, { kind: 'ct', lo, hi, step: 50, key: 50, marks, presets: presetList([lo, hi], marks) }).get(id);
+};
 // colour: presets (grid lines, magnetic) at the hues of the named colours
 const hueAxis = () => axisCache.get('hue') ?? axisCache.set('hue', { kind: 'hue', lo: 0, hi: 360, step: 1, key: 3,
   presets: Object.entries(state.colours).map(([n, hex]) => ({ n, k: rgbHs(hexRgb(hex)).h })) }).get('hue');
@@ -461,7 +464,7 @@ const hsRgb = ({ h, s }) => hsvRgb(h, s);
 // white or colour, for lights that can do both
 const lightMode = l => l.supports?.xy && (isColour(l) || !l.supports.ct) ? 'xy' : 'ct';
 const lightAxis = l => lightMode(l) === 'xy' ? hueAxis() : l.supports.ct ? ctAxis(l.range) : null;
-const axisKey = a => JSON.stringify(a && [a.kind, a.lo, a.hi]);
+const axisKey = a => JSON.stringify(a && [a.kind, a.lo, a.hi, a.marks]);
 const segMarkup = id => `<div class="seg" ${id ? `id="${id}"` : ''} role="radiogroup" aria-label="White or colour">`
   + `<button data-mode="ct" role="radio">White</button><button data-mode="xy" role="radio">Colour</button></div>`;
 const markSeg = (seg, mode) => seg && seg.querySelectorAll('[data-mode]').forEach(b => {
@@ -604,8 +607,7 @@ function buildCard(l) {
 // ---------- a light's controls (dropdown in layout 1, settings in layout 2) ----------
 function iconRowMarkup(l) {
   const a = l.alias;
-  return `<div class="sw-row"><span class="group-label">Icon</span>
-      <button class="switch${iconOpen.has(a) ? ' on' : ''}" data-sw="icon" role="switch" aria-checked="${iconOpen.has(a)}" aria-label="Choose icon"></button></div>
+  return `<button class="sw-row disclose" data-sw="icon" aria-expanded="${iconOpen.has(a)}" aria-label="Choose icon"><span class="group-label">Icon</span>${ICONS.chev.replace('<svg', '<svg class="go"')}</button>
     ${iconPicker(l.icon, iconOpen.has(a))}`;
 }
 // colour swatches, effect, icon, Rename/Remove (wire with wireLightControls + wireActions)
@@ -702,12 +704,14 @@ const STATUS_TEXT = {
 };
 const statusText = st => STATUS_TEXT[st] || cap(st);
 
-function presetList([lo, hi]) {
+function presetList([lo, hi], marks = []) {
   const list = Object.entries(state.presets).map(([n, k]) => ({ n, k: Math.min(hi, Math.max(lo, k)), exact: k >= lo && k <= hi }));
-  return list.filter(p => {
+  const named = list.filter(p => {
     const same = list.filter(q => q.k === p.k);
     return p === (same.find(q => q.exact) || same[0]);
   });
+  // marks are unnamed presets (the readout shows only their kelvin)
+  return [...named, ...marks.filter(k => !named.some(p => p.k === k)).map(k => ({ k, exact: true }))].sort((a, b) => a.k - b.k);
 }
 function iconPicker(current, open) {
   // two rows that scroll sideways: light fixtures first, then rooms and things
@@ -735,8 +739,7 @@ function wireActions(el, alias) {
   iconSw.addEventListener('click', () => {
     const open = !iconOpen.has(alias);
     if (open) iconOpen.add(alias); else iconOpen.delete(alias);
-    iconSw.classList.toggle('on', open);
-    iconSw.setAttribute('aria-checked', open);
+    iconSw.setAttribute('aria-expanded', open);
     $('.icon-section', el).hidden = !open;
     if (open) showChosen();
     // wait for the popover to grow to the new height, then bring the picker (and the actions below) into view
@@ -886,11 +889,17 @@ function syncGroups() {
 // groups with a connected light: the ones on the pad
 const shownGroups = () => groups.filter(g => membersOf(g).length);
 
+// the lights a group's position stands for, and the ones moving it changes: a light that's off stays off,
+// unless the whole group is
+const litOrAll = ls => ls.some(l => l.on) ? ls.filter(l => l.on) : ls;
 // what a group shows: brightness (average of its lit lights), white or colour, its blended colour
 function groupValue(g) {
-  const ls = membersOf(g), on = ls.filter(l => l.on), base = on.length ? on : ls;
+  const ls = membersOf(g), on = ls.filter(l => l.on), base = litOrAll(ls);
   const bri = Math.round(base.reduce((t, l) => t + (l.bri || 1), 0) / base.length);
-  const temps = base.filter(l => l.mode === 'ct' && l.kelvin).map(l => l.kelvin);
+  // a light stopped at the end of its range doesn't hold the group back from a light that goes further
+  const white = base.filter(l => l.mode === 'ct' && l.kelvin), ks = white.map(l => l.kelvin);
+  const warmest = Math.min(...ks), coolest = Math.max(...ks);
+  const temps = white.filter(l => !(l.kelvin <= l.range[0] && warmest < l.kelvin) && !(l.kelvin >= l.range[1] && coolest > l.kelvin)).map(l => l.kelvin);
   const k = temps.length ? Math.round(temps.reduce((t, v) => t + v, 0) / temps.length / 50) * 50 : null;
   const col = base.find(l => l.supports.xy && isColour(l));
   const cols = base.map(l => l.mode === 'rgb' && l._rgb ? l._rgb : lightRgb(l));
@@ -1061,7 +1070,7 @@ function updateRoom() {
   $('#roomSeg').hidden = !canSwitch;
   markSeg($('#roomSeg'), mode);
   colourSplit(canSwitch && mode === 'xy');
-  const axis = mode === 'xy' && ready.some(l => l.supports.xy) ? hueAxis() : ready.some(l => l.supports.ct) ? ctAxis(state.tempRange) : null;
+  const axis = mode === 'xy' && ready.some(l => l.supports.xy) ? hueAxis() : ready.some(l => l.supports.ct) ? ctAxis(state.tempRange, ready.filter(l => l.supports.ct).flatMap(l => l.range)) : null;
   roomAxis = axis;
   if (axisKey(axis) !== roomAxisKey) { roomAxisKey = axisKey(axis); roomTicks(); }
 
@@ -1207,7 +1216,8 @@ function joinGroup(target, ids) {
   groups.forEach(g => { if (g !== target) g.ids = g.ids.filter(id => !ids.includes(id)); });
   target.ids.push(...ids.filter(id => !target.ids.includes(id)));
   groups = groups.filter(g => g.ids.length);
-  setLights(moving, s.on === false ? { on: false } : s);
+  if (s.on === false) setLights(moving, { on: false });
+  else setLights(litOrAll(moving), s);
 }
 
 // ---------- gestures on the room pad ----------
@@ -1247,7 +1257,7 @@ function roomAiming(at) {
   if (!t) { roomPad.classList.remove('aiming'); return; }
   t.el.classList.add('next');
   roomPad.classList.toggle('single', roomPad.querySelectorAll('.src:not(.away)').length === 1);
-  const [fx, fy] = roomFrac(at[0], at[1]), s = roomSnap(fx, fy, 5);
+  const [fx, fy] = roomFrac(at[0], at[1]), s = roomSnap(fx, fy, 5, litOrAll(membersOf(t.g)));
   setVar(roomAim, 'c', t.el._c);
   setVar(roomPad, 'ax', s.x); setVar(roomPad, 'ay', s.y);
   // a dashed line from the light to the ring, between their edges
@@ -1269,8 +1279,9 @@ function roomAiming(at) {
   }
 }
 
-// pointer position → snapped value on the current axis and brightness (as a card's pad snaps)
-function roomSnap(fx, fy, tolPx) {
+// pointer position → snapped value on the current axis and brightness (as a card's pad snaps);
+// ls: the lights being placed, which stop at the furthest any of them goes
+function roomSnap(fx, fy, tolPx, ls) {
   const sz = roomSize(), a = roomAxis;
   const tb = tolPx / Math.max(1, sz.h - 2 * sz.E) * 99;
   const nb = nearBri(1 + fy * 99, tb);
@@ -1281,6 +1292,11 @@ function roomSnap(fx, fy, tolPx) {
     near = a.presets.find(p => Math.abs(p.k - raw) <= tv);
     v = near ? near.k : Math.round(raw / a.step) * a.step;
     x = near ? (near.k - a.lo) / (a.hi - a.lo) : fx;
+    const ranges = a.kind === 'ct' ? ls.filter(l => l.supports.ct).map(l => l.range) : [];
+    if (ranges.length) {
+      const lo = Math.min(...ranges.map(r => r[0])), hi = Math.max(...ranges.map(r => r[1]));
+      if (v < lo || v > hi) { v = Math.min(hi, Math.max(lo, v)); near = null; x = (v - a.lo) / (a.hi - a.lo); }
+    }
   } else x = 0.5;
   return { bri, v, x, y, nb, near };
 }
@@ -1299,8 +1315,7 @@ function roomSend() {
   if (!roomPend) return;
   const { g, bri, v, xChanged, yChanged } = roomPend;
   roomPend = null;
-  const ls = membersOf(g);
-  setLights(ls, {
+  setLights(litOrAll(membersOf(g)), {
     bri: yChanged ? bri : null,
     k: xChanged && roomAxis?.kind === 'ct' ? v : null,
     hs: xChanged && roomAxis?.kind === 'hue' ? { h: v, s: (groupValue(g).hs || DEFAULT_HS).s } : null,
@@ -1374,7 +1389,7 @@ roomPad.addEventListener('pointermove', e => {
   if (!d.axX && !d.axY) return;
   const g = groupById(d.g), el = roomPad.querySelector(`.src[data-g="${d.g}"]`);
   el.classList.add('dragging'); roomPad.classList.add('moving');
-  const [fx, fy] = roomFrac(px - d.gx, py - d.gy), s = roomSnap(fx, fy, 4);
+  const [fx, fy] = roomFrac(px - d.gx, py - d.gy), moved = litOrAll(membersOf(g)), s = roomSnap(fx, fy, 4, moved);
   if ((s.nb && s.nb.v !== d.snapB) || (s.near && s.near.k !== d.snapV)) post('haptic');
   d.snapB = s.nb?.v; d.snapV = s.near?.k;
   const v0 = d.v0, x0 = groupX(v0).fx;
@@ -1389,7 +1404,7 @@ roomPad.addEventListener('pointermove', e => {
   roomReveal(bri, v ?? (roomAxis?.kind === 'hue' ? v0.hs?.h ?? null : v0.k));
   roomPend = { g, bri, v, xChanged: d.axX, yChanged: d.axY };
   // show it at once; send at most once a frame
-  setLights(membersOf(g), { bri: d.axY ? bri : null,
+  setLights(moved, { bri: d.axY ? bri : null,
     k: d.axX && roomAxis?.kind === 'ct' ? v : null,
     hs: d.axX && roomAxis?.kind === 'hue' ? { h: v, s: (v0.hs || DEFAULT_HS).s } : null }, false);
   updateRoom();
@@ -1416,7 +1431,7 @@ function roomEnd(e, cancelled) {
         from.ids = from.ids.filter(id => id !== d.id);
         const ng = { id: ++gSeq, ids: [d.id] };
         groups.push(ng);
-        const [fx, fy] = roomFrac(px, py), s = roomSnap(fx, fy, 5);
+        const [fx, fy] = roomFrac(px, py), s = roomSnap(fx, fy, 5, [lightById(d.id)]);
         setLights([lightById(d.id)], { bri: s.bri, k: roomAxis?.kind === 'ct' ? s.v : null,
           hs: roomAxis?.kind === 'hue' && lightById(d.id).supports.xy ? { h: s.v, s: DEFAULT_HS.s } : null });
         roomSel = { g: ng.id };
@@ -1449,8 +1464,8 @@ function roomEnd(e, cancelled) {
     if (fanG) { fanG = null; updateRoom(); return; }
     const g = nearestSrc(px, py)?.g;
     if (!g) return;
-    const [fx, fy] = roomFrac(px, py), s = roomSnap(fx, fy, 5), v = groupValue(g);
-    setLights(membersOf(g), { bri: s.bri,
+    const moved = litOrAll(membersOf(g)), [fx, fy] = roomFrac(px, py), s = roomSnap(fx, fy, 5, moved), v = groupValue(g);
+    setLights(moved, { bri: s.bri,
       k: roomAxis?.kind === 'ct' && v.canCT ? s.v : null,
       hs: roomAxis?.kind === 'hue' && v.canXY ? { h: s.v, s: (v.hs || DEFAULT_HS).s } : null });
     roomReveal(s.bri, s.v); roomHideSoon();
@@ -1490,7 +1505,7 @@ roomPad.addEventListener('keydown', e => {
   }
   if (bri == null && x == null) return;
   e.preventDefault();
-  setLights(membersOf(g), { bri, k: x != null && a.kind === 'ct' ? x : null, hs: x != null && a.kind === 'hue' ? { h: x, s: (v.hs || DEFAULT_HS).s } : null });
+  setLights(litOrAll(membersOf(g)), { bri, k: x != null && a.kind === 'ct' ? x : null, hs: x != null && a.kind === 'hue' ? { h: x, s: (v.hs || DEFAULT_HS).s } : null });
   roomReveal(bri ?? v.bri, x ?? (a?.kind === 'hue' ? v.hs?.h : v.k)); roomHideSoon();
   updateRoom();
   roomFlash(g.id);
@@ -1532,7 +1547,7 @@ function updateRoomSettings() {
       box.innerHTML = `<div class="rs-head">
           ${inGroup ? `<button class="rs-back" data-back aria-label="Back to the group">‹ Group</button>` : ''}
           <div class="title"><span class="name">${esc(l.alias)}</span><span class="sub"></span></div>
-          <button class="switch" data-sw="power" role="switch" aria-label="Power"></button>
+          ${inGroup ? '' : '<button class="switch" data-sw="power" role="switch" aria-label="Power"></button>'}
         </div>${lightControlsMarkup(l)}`;
       wireLightControls(box, l.alias);
       wireActions(box, l.alias);
@@ -1542,13 +1557,20 @@ function updateRoomSettings() {
           <div class="title"><span class="name">Group</span><span class="sub">${ls.length} lights</span></div>
           <button class="switch" data-sw="power" role="switch" aria-label="Power"></button>
         </div>
-        <div class="rs-members">${ls.map(m => `<button class="rs-member" data-id="${esc(m.id)}">
-            <span class="bulb">${bulbMarkup(m.icon)}</span><span class="name">${esc(m.alias)}</span><span class="sub"></span>${ICONS.chev.replace('<svg', '<svg class="go"')}</button>`).join('')}</div>
+        <div class="rs-members">${ls.map(m => `<div class="rs-member" data-id="${esc(m.id)}">
+            <button class="bulb" data-power aria-label="Turn ${esc(m.alias)} on or off">${bulbMarkup(m.icon)}</button>
+            <button class="rs-open"><span class="name">${esc(m.alias)}</span><span class="sub"></span>${ICONS.chev.replace('<svg', '<svg class="go"')}</button></div>`).join('')}</div>
         ${ls.every(m => m.supports.xy) ? `<div class="group-label">Colour</div>
           <div class="swatches">${Object.entries(state.colours).map(([n, hex]) =>
             `<button class="swatch" style="--c:${rgbStr(hexRgb(hex))}" title="${cap(n)}" data-colour="${hex}"></button>`).join('')}</div>` : ''}
         <div class="hint">Hold the group's light to take one out.</div>`;
-      box.querySelectorAll('.rs-member').forEach(b => b.addEventListener('click', () => { roomSel = { light: b.dataset.id }; updateRoom(); }));
+      box.querySelectorAll('.rs-member').forEach(row => {
+        $('.rs-open', row).addEventListener('click', () => { roomSel = { light: row.dataset.id }; updateRoom(); });
+        $('[data-power]', row).addEventListener('click', () => {  // the icon turns the light on or off
+          const m = lightById(row.dataset.id);
+          if (m) { setLights([m], { on: !m.on }); updateRoom(); }
+        });
+      });
       box.querySelectorAll('[data-colour]').forEach(b => b.addEventListener('click', () => {
         const hs = rgbHs(hexRgb(b.dataset.colour));
         setLights(membersOf(groupById(roomSel.g)), { hs });
@@ -1583,6 +1605,7 @@ function updateRoomSettings() {
       const rgb = m.mode === 'rgb' && m._rgb ? m._rgb : lightRgb(m);
       setVar(b, 'c', rgbStr(rgb)); setVar(b, 'ink', inkFor(rgb));
       b.classList.toggle('on', !!m.on);
+      $('[data-power]', b).setAttribute('aria-pressed', !!m.on);
       $('.sub', b).textContent = m.link === false ? 'Reconnecting…' : m.on ? `${m.bri}%` : 'Off';
     });
     const xy = v.colour && v.hs ? hsRgb(v.hs) : null;

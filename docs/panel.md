@@ -89,9 +89,9 @@ The `.head` row above the pad holds the name and status, the White/Colour `.seg`
 
 The dropdown (`.details`) clips its content only while opening or closing, so glows aren't cut off. That's CSS: `overflow` switches with a discrete transition (`transition-behavior: allow-discrete`), delayed by `--open-time` (the opening animation's length) when opening and immediate when closing. Reduced motion sets `--open-time` to 0. The ⌄ button reports its state with `aria-expanded`. Its column is `minmax(0, 1fr)` and the inner div has `min-width: 0`, so a wide sideways row can't push controls past the card's edge.
 
-Sections with an on/off `.switch`:
-- **Effect**: on runs `fxMemo[alias]` or the first effect; off sends `none`. The chips show only while it's on.
-- **Icon**: shows the picker; `iconOpen` keeps it open across rebuilds. Icons are two rows of fixed 34 px tiles that scroll sideways. Never squeeze them into a fixed column count: with a permanent scrollbar, the last column was cut off.
+Sections in the dropdown:
+- **Effect** (an on/off `.switch`): on runs `fxMemo[alias]` or the first effect; off sends `none`. The chips show only while it's on.
+- **Icon** (a `.disclose` row, not a switch: choosing an icon isn't on or off): the whole row is a button with `aria-expanded`, and its › turns to ⌄ while the picker shows; `iconOpen` keeps it open across rebuilds. Icons are two rows of fixed 34 px tiles that scroll sideways. Never squeeze them into a fixed column count: with a permanent scrollbar, the last column was cut off.
 
 ## Sideways scrolling
 
@@ -121,10 +121,11 @@ Every ready light belongs to exactly one group (`groups`, keyed by light `id`, t
 - **Sources**: each group is a `.src` on `#roomPad` (pool, orb and count), showing the average of its lit lights (`groupValue`). Each groove takes its light from the source that lights it most (`roomLight`).
 - **Dragging** a group sets all its lights (`setLights`, which also moves their card pads). Dropping it within `ROOM_MERGE` px of another joins them, and the dropped lights take the target's setting (`joinGroup`, which reads the target's setting before adding them).
 - **Holding** (`ROOM_HOLD`) opens a fan (`fanG`, a `.mem` per light). Dragging a light out makes it its own group.
-- **Selection** (`roomSel`): `#roomSettings` shows the group or light. Light settings reuse a card's dropdown controls (`lightControlsMarkup`, `wireLightControls`, `updateLightControls`).
+- **Selection** (`roomSel`): `#roomSettings` shows the group or light. In a group's list of lights, a light's icon turns it on or off and the rest of its row opens its settings; those settings then have no power switch (a light in a group of its own keeps it). Light settings reuse a card's dropdown controls (`lightControlsMarkup`, `wireLightControls`, `updateLightControls`).
 - **Aiming** (`roomAiming`): a tap on an empty spot moves the nearest group there (`nearestSrc`). Hovering marks that group (`.next`, a dashed ring), draws a `.tether` to `.aim`, and lights the grooves and sink it would snap to.
 - **White/Colour** (`roomView`, `roomMode`): entering the colour view, `colourSplit` moves the colour lights of mixed groups into a group of their own (`from` = their group); leaving it, they rejoin with `joinGroup`. The saved grouping is always the white one (`whiteGrouping`). In the colour view, groups without a colour light are `.away` (hidden); in the white view, groups that can't follow the axis are `.faded`.
-- The white axis uses `state.tempRange`, the range every light can reach.
+- The white axis uses `state.tempRange`, from the warmest to the coolest any connected light reaches. Each connected light's two limits are unnamed presets on it (`ctAxis(range, ends)`, `presetList`'s `marks`, also part of `axisKey`), so a newly learned limit redraws the grid. `setLights` clamps to each light's own range, `roomSnap` stops a group at the furthest its moving lights go, and in `groupValue` a light stopped at its limit doesn't pull the group back from a light that goes further.
+- **Off lights stay off**: drags, taps on the pad, arrow keys and `joinGroup` only change `litOrAll(lights)`, so a group that's completely off still turns on when moved, as a card does. Power switches and a group's colour swatches act on every light.
 
 ## Visual system
 
