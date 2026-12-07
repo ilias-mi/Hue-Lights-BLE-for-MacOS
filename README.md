@@ -20,7 +20,9 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/demo-dark.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/demo-dark.avif" type="image/avif">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/demo-dark.webp" type="image/webp">
+    <source srcset="docs/images/demo-light.avif" type="image/avif">
     <img src="docs/images/demo-light.webp" width="460" style="max-width: 100%" alt="The Hue Lights panel opening from the menu bar. One light is dragged dimmer, then brighter and cooler, then warm. A second light is tapped on. A third light sweeps through the colours. The panel then switches to one shared pad, where one light is dropped onto a group and all three lights are moved together.">
   </picture>
 </p>
